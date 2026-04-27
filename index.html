@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>家計わりかん</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --yuna: #3D7EAA;
+  --okki: #E07B54;
+  --bg: #F4F6F9;
+  --card: #FFFFFF;
+  --text: #1C1C1E;
+  --sub: #6E6E73;
+  --border: #E5E5EA;
+  --green: #34C759;
+  --red: #FF3B30;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+
+/* ヘッダー */
+.header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.header-title { font-size: 1.05rem; font-weight: 900; }
+.header-month {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--sub);
+  background: var(--bg);
+  border: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  outline: none;
+}
+.settings-btn {
+  background: none; border: none; font-size: 1.3rem; cursor: pointer; padding: 4px;
+}
+
+/* タブ */
+.tabs {
+  display: flex;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 57px;
+  z-index: 190;
+}
+.tab {
+  flex: 1; padding: 11px; text-align: center;
+  font-size: 0.82rem; font-weight: 700;
+  color: var(--sub); border: none; background: none; cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+}
+.tab.active { color: var(--yuna); border-bottom-color: var(--yuna); }
+
+/* メイン */
+main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+.page { display: none; flex-direction: column; gap: 14px; }
+.page.active { display: flex; }
+
+/* カード */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+
+.card-label {
+  font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--sub); margin-bottom: 14px;
+}
+
+/* 人物ヘッダー */
+.person-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 900; color: #fff;
+}
+.avatar.yuna { background: var(--yuna); }
+.avatar.okki { background: var(--okki); }
+.person-name { font-size: 0.9rem; font-weight: 700; }
+.person-total {
+  margin-left: auto;
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem; font-weight: 500;
+}
+
+/* 費目行 */
+.fee-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.fee-row:last-child { border: none; }
+.fee-icon { font-size: 1.1rem; width: 28px; text-align: center; }
+.fee-name { font-size: 0.9rem; flex: 1; }
+.fee-badge {
+  font-size: 0.6rem; font-weight: 700;
+  background: #FFF3CD; color: #856404;
+  padding: 2px 6px; border-radius: 4px;
+}
+.fee-input-wrap {
+  display: flex; align-items: center; gap: 4px;
+}
+.fee-input-wrap span { font-size: 0.85rem; color: var(--sub); }
+.fee-input {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.95rem; font-weight: 500;
+  width: 110px; text-align: right;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.fee-input:focus { border-color: var(--yuna); background: #fff; }
+.fee-input.fixed {
+  background: #F0F4FF; border-color: #C7D7F0;
+  color: var(--yuna); font-weight: 700;
+}
+
+/* レシート読み取り */
+.receipt-area {
+  border: 2px dashed var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  position: relative;
+}
+.receipt-area:hover { border-color: var(--yuna); background: #F0F6FF; }
+.receipt-area input[type="file"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.receipt-icon { font-size: 2rem; margin-bottom: 6px; }
+.receipt-text { font-size: 0.82rem; color: var(--sub); line-height: 1.5; }
+.receipt-text strong { color: var(--text); display: block; font-size: 0.9rem; }
+
+.ai-result {
+  background: #F0FFF4;
+  border: 1.5px solid #A8E6C1;
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 10px;
+  display: none;
+}
+.ai-result-title { font-size: 0.72rem; font-weight: 700; color: #2D7A4F; margin-bottom: 8px; letter-spacing: 0.08em; }
+.ai-item { display: flex; justify-content: space-between; font-size: 0.87rem; padding: 4px 0; }
+.ai-item-val { font-family: 'DM Mono', monospace; font-weight: 500; }
+
+.apply-btn {
+  width: 100%; margin-top: 10px;
+  padding: 10px; background: var(--green);
+  color: #fff; border: none; border-radius: 10px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+}
+
+.loading-spinner {
+  display: none;
+  text-align: center; padding: 16px;
+  font-size: 0.85rem; color: var(--sub);
+}
+
+/* 集計 */
+.summary-card {
+  background: linear-gradient(135deg, #1C3A5E 0%, #2D6A4F 100%);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(28,58,94,0.2);
+}
+.summary-title { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; opacity: 0.7; margin-bottom: 16px; }
+.summary-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.summary-row:last-child { border: none; }
+.summary-label { font-size: 0.82rem; opacity: 0.85; }
+.summary-val {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.98rem; font-weight: 500;
+}
+.highlight {
+  background: rgba(255,255,255,0.12);
+  border-radius: 12px; padding: 14px 16px;
+  margin-top: 10px;
+}
+.highlight-label { font-size: 0.78rem; opacity: 0.8; margin-bottom: 4px; }
+.highlight-val {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.6rem; font-weight: 500;
+}
+.highlight-val.positive { color: #7FFFC4; }
+.highlight-val.negative { color: #FFB3A7; }
+
+/* 振込入力 */
+.transfer-row {
+  display: flex; align-items: center; gap: 10px; margin-top: 12px;
+}
+.transfer-label { font-size: 0.82rem; opacity: 0.85; flex: 1; }
+.transfer-input {
+  font-family: 'DM Mono', monospace; font-size: 0.95rem;
+  width: 130px; text-align: right;
+  border: 1.5px solid rgba(255,255,255,0.3);
+  border-radius: 10px; padding: 8px 12px;
+  background: rgba(255,255,255,0.1);
+  color: #fff; outline: none;
+}
+.transfer-input::placeholder { color: rgba(255,255,255,0.4); }
+.transfer-input:focus { border-color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.15); }
+
+/* 設定ページ */
+.setting-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 0; border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border: none; }
+.setting-icon { font-size: 1.2rem; }
+.setting-info { flex: 1; }
+.setting-name { font-size: 0.9rem; font-weight: 700; }
+.setting-desc { font-size: 0.7rem; color: var(--sub); margin-top: 2px; }
+.setting-input {
+  font-family: 'DM Mono', monospace; font-size: 0.95rem;
+  width: 120px; text-align: right;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 8px 10px; background: var(--bg); color: var(--text); outline: none;
+}
+.setting-input:focus { border-color: var(--yuna); background: #fff; }
+.save-btn {
+  width: 100%; padding: 13px;
+  background: var(--yuna); color: #fff;
+  border: none; border-radius: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 1rem; font-weight: 700; cursor: pointer;
+  transition: background 0.2s;
+}
+.save-btn:active { background: #2d6a8e; }
+
+/* ナビ */
+nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex; padding: 8px 0 env(safe-area-inset-bottom, 8px);
+  z-index: 300;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; gap: 3px;
+  background: none; border: none; cursor: pointer;
+  padding: 4px 0; color: var(--sub);
+  font-size: 0.62rem; font-weight: 700;
+  transition: color 0.2s;
+}
+.nav-btn.active { color: var(--yuna); }
+.nav-icon { font-size: 1.3rem; }
+
+/* モーダル */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 400;
+  align-items: flex-end; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--card); border-radius: 24px 24px 0 0;
+  padding: 24px 20px 40px; width: 100%;
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.modal-title { font-size: 1rem; font-weight: 900; margin-bottom: 16px; }
+.modal-close {
+  float: right; background: var(--bg); border: none;
+  border-radius: 50%; width: 28px; height: 28px;
+  font-size: 1rem; cursor: pointer; line-height: 28px; text-align: center;
+}
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="header">
+  <div class="header-title">🏡 家計わりかん</div>
+  <input type="month" class="header-month" id="monthPicker">
+</div>
+
+<!-- タブ -->
+<div class="tabs">
+  <button class="tab active" onclick="showPage('input')">入力</button>
+  <button class="tab" onclick="showPage('summary')">集計</button>
+  <button class="tab" onclick="showPage('settings')">設定</button>
+</div>
+
+<main>
+
+<!-- ===== 入力ページ ===== -->
+<div class="page active" id="page-input">
+
+  <!-- ゆなさん -->
+  <div class="card">
+    <div class="person-header">
+      <div class="avatar yuna">ゆ</div>
+      <div class="person-name">ゆなさん引落分</div>
+      <div class="person-total" id="yuna-total" style="color:var(--yuna)">¥0</div>
+    </div>
+
+    <div class="fee-row">
+      <div class="fee-icon">🏠</div>
+      <div class="fee-name">ローン <span class="fee-badge">固定費</span></div>
+      <div class="fee-input-wrap">
+        <span>¥</span>
+        <input class="fee-input fixed" type="number" id="fee-loan" readonly>
+      </div>
+    </div>
+    <div class="fee-row">
+      <div class="fee-icon">⚡</div>
+      <div class="fee-name">電気代</div>
+      <div class="fee-input-wrap">
+        <span>¥</span>
+        <input class="fee-input" type="number" id="fee-elec" placeholder="0" oninput="calcAll()">
+      </div>
+    </div>
+    <div class="fee-row">
+      <div class="fee-icon">🔥</div>
+      <div class="fee-name">ガス代</div>
+      <div class="fee-input-wrap">
+        <span>¥</span>
+        <input class="fee-input" type="number" id="fee-gas" placeholder="0" oninput="calcAll()">
+      </div>
+    </div>
+    <div class="fee-row">
+      <div class="fee-icon">💧</div>
+      <div class="fee-name">水道代</div>
+      <div class="fee-input-wrap">
+        <span>¥</span>
+        <input class="fee-input" type="number" id="fee-water" placeholder="0" oninput="calcAll()">
+      </div>
+    </div>
+  </div>
+
+  <!-- レシート読み取り -->
+  <div class="card">
+    <div class="card-label">📸 レシート読み取り（ガス・水道）</div>
+    <div class="receipt-area" id="receiptArea">
+      <input type="file" accept="image/*" capture="camera" id="receiptInput" onchange="readReceipt(this)">
+      <div class="receipt-icon">📄</div>
+      <div class="receipt-text">
+        <strong>写真をタップして選択</strong>
+        レシートを撮影するとAIが金額を読み取ります
+      </div>
+    </div>
+    <div class="loading-spinner" id="receiptLoading">🔍 AIが読み取り中…</div>
+    <div class="ai-result" id="aiResult">
+      <div class="ai-result-title">✅ 読み取り結果</div>
+      <div id="aiItems"></div>
+      <button class="apply-btn" onclick="applyAiResult()">この金額を入力する</button>
+    </div>
+  </div>
+
+  <!-- おっきーさん -->
+  <div class="card">
+    <div class="person-header">
+      <div class="avatar okki">お</div>
+      <div class="person-name">おっきーさん引落分</div>
+      <div class="person-total" id="okki-total" style="color:var(--okki)">¥0</div>
+    </div>
+
+    <div class="fee-row">
+      <div class="fee-icon">📶</div>
+      <div class="fee-name">Wi-Fi</div>
+      <div class="fee-input-wrap">
+        <span>¥</span>
+        <input class="fee-input" type="number" id="fee-wifi" placeholder="0" oninput="calcAll()">
+      </div>
+    </div>
+    <div class="fee-row">
+      <div class="fee-icon">👶</div>
+      <div class="fee-name">保育料</div>
+      <div class="fee-input-wrap">
+        <span>¥</span>
+        <input class="fee-input" type="number" id="fee-hoiku" placeholder="0" oninput="calcAll()">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== 集計ページ ===== -->
+<div class="page" id="page-summary">
+
+  <div class="summary-card">
+    <div class="summary-title">TODAY'S CALCULATION</div>
+
+    <div class="summary-row">
+      <span class="summary-label">ゆなさん合計</span>
+      <span class="summary-val" id="s-yuna">¥0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">　うち折半額</span>
+      <span class="summary-val" id="s-yuna-half">¥0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">おっきーさん合計</span>
+      <span class="summary-val" id="s-okki">¥0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">　うち折半額</span>
+      <span class="summary-val" id="s-okki-half">¥0</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">差額（ゆな折半 − おっき折半）</span>
+      <span class="summary-val" id="s-diff">¥0</span>
+    </div>
+
+    <div class="highlight">
+      <div class="highlight-label">おっきーさんの振込が必要な金額</div>
+      <div class="highlight-val" id="s-needed">¥0</div>
+    </div>
+
+    <div class="transfer-row">
+      <div class="transfer-label">おっきーさん振込済み額</div>
+      <input class="transfer-input" type="number" id="transferred" placeholder="0" oninput="calcAll()">
+    </div>
+
+    <div class="highlight" style="margin-top:10px">
+      <div class="highlight-label" id="result-label">残額 / 返金額</div>
+      <div class="highlight-val" id="s-result">¥0</div>
+    </div>
+  </div>
+
+  <!-- 内訳 -->
+  <div class="card">
+    <div class="card-label">内訳</div>
+    <div id="breakdown-list"></div>
+  </div>
+
+</div>
+
+<!-- ===== 設定ページ ===== -->
+<div class="page" id="page-settings">
+
+  <div class="card">
+    <div class="card-label">固定費の設定</div>
+
+    <div class="setting-row">
+      <div class="setting-icon">🏠</div>
+      <div class="setting-info">
+        <div class="setting-name">住宅ローン</div>
+        <div class="setting-desc">毎月固定で引落される金額</div>
+      </div>
+      <input class="setting-input" type="number" id="set-loan" value="98000">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Wi-Fi・保育料（固定の場合）</div>
+
+    <div class="setting-row">
+      <div class="setting-icon">📶</div>
+      <div class="setting-info">
+        <div class="setting-name">Wi-Fi</div>
+        <div class="setting-desc">空欄にすると毎月手入力</div>
+      </div>
+      <input class="setting-input" type="number" id="set-wifi" placeholder="空欄=毎月入力">
+    </div>
+    <div class="setting-row">
+      <div class="setting-icon">👶</div>
+      <div class="setting-info">
+        <div class="setting-name">保育料</div>
+        <div class="setting-desc">空欄にすると毎月手入力</div>
+      </div>
+      <input class="setting-input" type="number" id="set-hoiku" placeholder="空欄=毎月入力">
+    </div>
+  </div>
+
+  <button class="save-btn" onclick="saveSettings()">💾 保存する</button>
+
+  <div class="card" style="text-align:center">
+    <div style="font-size:0.75rem; color:var(--sub); line-height:1.8">
+      データはこのブラウザに保存されます<br>
+      アプリを削除・キャッシュクリアすると消えます
+    </div>
+  </div>
+
+</div>
+
+</main>
+
+<!-- ナビ -->
+<nav>
+  <button class="nav-btn active" id="nav-input" onclick="showPage('input')">
+    <span class="nav-icon">✏️</span>入力
+  </button>
+  <button class="nav-btn" id="nav-summary" onclick="showPage('summary')">
+    <span class="nav-icon">📊</span>集計
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="showPage('settings')">
+    <span class="nav-icon">⚙️</span>設定
+  </button>
+</nav>
+
+<script>
+// ====== 状態 ======
+let aiData = {};
+
+// ====== 月 ======
+const todayM = new Date();
+document.getElementById('monthPicker').value =
+  todayM.getFullYear() + '-' + String(todayM.getMonth()+1).padStart(2,'0');
+document.getElementById('monthPicker').addEventListener('change', loadMonth);
+
+function monthKey() { return 'kaikei_' + document.getElementById('monthPicker').value; }
+
+// ====== 設定ロード ======
+function loadSettings() {
+  const s = JSON.parse(localStorage.getItem('kaikei_settings') || '{}');
+  const loan = s.loan ?? 98000;
+  document.getElementById('set-loan').value = loan;
+  document.getElementById('fee-loan').value = loan;
+  if (s.wifi)  { document.getElementById('set-wifi').value = s.wifi; }
+  if (s.hoiku) { document.getElementById('set-hoiku').value = s.hoiku; }
+  return s;
+}
+
+function saveSettings() {
+  const s = {
+    loan:  parseInt(document.getElementById('set-loan').value) || 98000,
+    wifi:  document.getElementById('set-wifi').value ? parseInt(document.getElementById('set-wifi').value) : null,
+    hoiku: document.getElementById('set-hoiku').value ? parseInt(document.getElementById('set-hoiku').value) : null,
+  };
+  localStorage.setItem('kaikei_settings', JSON.stringify(s));
+  document.getElementById('fee-loan').value = s.loan;
+  if (s.wifi)  document.getElementById('fee-wifi').value = s.wifi;
+  if (s.hoiku) document.getElementById('fee-hoiku').value = s.hoiku;
+  calcAll();
+  alert('設定を保存しました！');
+}
+
+// ====== 月データ ======
+function loadMonth() {
+  const d = JSON.parse(localStorage.getItem(monthKey()) || '{}');
+  const s = JSON.parse(localStorage.getItem('kaikei_settings') || '{}');
+
+  document.getElementById('fee-loan').value  = s.loan ?? 98000;
+  document.getElementById('fee-elec').value  = d.elec  ?? '';
+  document.getElementById('fee-gas').value   = d.gas   ?? '';
+  document.getElementById('fee-water').value = d.water ?? '';
+  document.getElementById('fee-wifi').value  = d.wifi  ?? (s.wifi ?? '');
+  document.getElementById('fee-hoiku').value = d.hoiku ?? (s.hoiku ?? '');
+  document.getElementById('transferred').value = d.transferred ?? '';
+
+  calcAll();
+}
+
+function saveMonth() {
+  const d = {
+    elec:  parseInt(document.getElementById('fee-elec').value) || 0,
+    gas:   parseInt(document.getElementById('fee-gas').value) || 0,
+    water: parseInt(document.getElementById('fee-water').value) || 0,
+    wifi:  parseInt(document.getElementById('fee-wifi').value) || 0,
+    hoiku: parseInt(document.getElementById('fee-hoiku').value) || 0,
+    transferred: parseInt(document.getElementById('transferred').value) || 0,
+  };
+  localStorage.setItem(monthKey(), JSON.stringify(d));
+}
+
+// ====== 計算 ======
+function v(id) { return parseInt(document.getElementById(id).value) || 0; }
+function fmt(n) { return '¥' + Math.abs(n).toLocaleString(); }
+
+function calcAll() {
+  saveMonth();
+  const s = JSON.parse(localStorage.getItem('kaikei_settings') || '{}');
+  const loan = s.loan ?? 98000;
+
+  const yunaTotal = loan + v('fee-elec') + v('fee-gas') + v('fee-water');
+  const okkiTotal = v('fee-wifi') + v('fee-hoiku');
+  const grand = yunaTotal + okkiTotal;
+
+  const yunaHalf = Math.ceil(yunaTotal / 2);
+  const okkiHalf = Math.ceil(okkiTotal / 2);
+
+  // おっきーさんが払うべき = ゆな折半 - おっき折半
+  const needed = yunaHalf - okkiHalf;
+  const transferred = v('transferred');
+  const result = transferred - needed;
+
+  // 入力ページ
+  document.getElementById('yuna-total').textContent = fmt(yunaTotal);
+  document.getElementById('okki-total').textContent = fmt(okkiTotal);
+
+  // 集計ページ
+  document.getElementById('s-yuna').textContent = fmt(yunaTotal);
+  document.getElementById('s-yuna-half').textContent = fmt(yunaHalf);
+  document.getElementById('s-okki').textContent = fmt(okkiTotal);
+  document.getElementById('s-okki-half').textContent = fmt(okkiHalf);
+  document.getElementById('s-diff').textContent = fmt(needed);
+  document.getElementById('s-needed').textContent = '¥' + needed.toLocaleString();
+
+  const resEl = document.getElementById('s-result');
+  if (transferred === 0) {
+    resEl.textContent = '—';
+    resEl.className = 'highlight-val';
+    document.getElementById('result-label').textContent = '残額 / 返金額';
+  } else if (result > 0) {
+    resEl.textContent = '+¥' + result.toLocaleString() + ' 返金';
+    resEl.className = 'highlight-val positive';
+    document.getElementById('result-label').textContent = 'おっきーさんへの返金額';
+  } else if (result < 0) {
+    resEl.textContent = '¥' + Math.abs(result).toLocaleString() + ' 不足';
+    resEl.className = 'highlight-val negative';
+    document.getElementById('result-label').textContent = 'まだ足りない金額';
+  } else {
+    resEl.textContent = 'ぴったり！';
+    resEl.className = 'highlight-val positive';
+  }
+
+  // 内訳
+  const items = [
+    { name: 'ローン', val: loan, who: 'ゆな' },
+    { name: '電気代', val: v('fee-elec'), who: 'ゆな' },
+    { name: 'ガス代', val: v('fee-gas'), who: 'ゆな' },
+    { name: '水道代', val: v('fee-water'), who: 'ゆな' },
+    { name: 'Wi-Fi', val: v('fee-wifi'), who: 'おっき' },
+    { name: '保育料', val: v('fee-hoiku'), who: 'おっき' },
+  ];
+  document.getElementById('breakdown-list').innerHTML = items.map(i =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:0.88rem">${i.name} <span style="font-size:0.65rem;color:var(--sub);margin-left:4px">${i.who}</span></span>
+      <span style="font-family:'DM Mono',monospace;font-size:0.92rem">¥${i.val.toLocaleString()}</span>
+    </div>`
+  ).join('') + `<div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700">
+    <span>合計</span><span style="font-family:'DM Mono',monospace">¥${grand.toLocaleString()}</span>
+  </div>`;
+}
+
+// ====== レシート読み取り ======
+async function readReceipt(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  document.getElementById('receiptLoading').style.display = 'block';
+  document.getElementById('aiResult').style.display = 'none';
+
+  const base64 = await fileToBase64(file);
+  const mediaType = file.type || 'image/jpeg';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 500,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: mediaType, data: base64 }
+            },
+            {
+              type: 'text',
+              text: `このレシートや請求書から、ガス代・水道代・電気代の金額を抽出してください。
+JSONのみで回答してください。例：{"gas":7128,"water":2959,"elec":0}
+見つからない項目は0にしてください。金額は整数（円）で。`
+            }
+          ]
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.find(c => c.type === 'text')?.text || '{}';
+    const clean = text.replace(/```json|```/g, '').trim();
+    aiData = JSON.parse(clean);
+
+    const labels = { gas: 'ガス代', water: '水道代', elec: '電気代' };
+    const found = Object.entries(aiData).filter(([,v]) => v > 0);
+
+    if (found.length === 0) {
+      document.getElementById('aiItems').innerHTML = '<div style="font-size:0.82rem;color:#888">金額が読み取れませんでした。手動で入力してください。</div>';
+    } else {
+      document.getElementById('aiItems').innerHTML = found.map(([k, v]) =>
+        `<div class="ai-item"><span>${labels[k] || k}</span><span class="ai-item-val">¥${v.toLocaleString()}</span></div>`
+      ).join('');
+    }
+
+    document.getElementById('aiResult').style.display = 'block';
+  } catch(e) {
+    alert('読み取りに失敗しました。手動で入力してください。');
+    console.error(e);
+  } finally {
+    document.getElementById('receiptLoading').style.display = 'none';
+    input.value = '';
+  }
+}
+
+function applyAiResult() {
+  if (aiData.gas)   document.getElementById('fee-gas').value = aiData.gas;
+  if (aiData.water) document.getElementById('fee-water').value = aiData.water;
+  if (aiData.elec)  document.getElementById('fee-elec').value = aiData.elec;
+  calcAll();
+  document.getElementById('aiResult').style.display = 'none';
+  aiData = {};
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ====== ページ切替 ======
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+
+  // タブも同期
+  const tabs = ['input','summary','settings'];
+  const idx = tabs.indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+}
+
+// ====== 初期化 ======
+loadSettings();
+loadMonth();
+</script>
+</body>
+</html>
